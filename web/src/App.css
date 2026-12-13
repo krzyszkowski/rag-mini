@@ -1,0 +1,69 @@
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #f6f7f9;
+  color: #1f2328;
+}
+
+main {
+  max-width: 720px;
+  margin: 3rem auto;
+  padding: 0 1rem;
+}
+
+h1 {
+  margin-bottom: 0.25rem;
+}
+
+h2 {
+  font-size: 1rem;
+  margin-top: 1.5rem;
+}
+
+.hint,
+.score {
+  color: #656d76;
+}
+
+form {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1.5rem 0;
+}
+
+input {
+  flex: 1;
+  padding: 0.6rem 0.8rem;
+  font-size: 1rem;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+}
+
+button {
+  min-width: 8rem;
+  padding: 0.6rem 1rem;
+  font-size: 1rem;
+  border: none;
+  border-radius: 6px;
+  background: #0969da;
+  color: white;
+  cursor: pointer;
+}
+
+button:disabled {
+  background: #8c959f;
+  cursor: default;
+}
+
+.answer {
+  white-space: pre-wrap; /* keep the model's line breaks and bullet lists */
+  background: white;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+  padding: 1rem;
+  line-height: 1.5;
+}
+
+.error {
+  color: #cf222e;
+}

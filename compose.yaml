@@ -1,0 +1,34 @@
+# Run with:  docker compose up --build
+# Ollama runs on the host (Windows), not in a container.
+
+services:
+  rag-api:
+    build: .
+    image: rag-mini/rag-api:dev
+    ports:
+      - "8000:8000"   # host:container
+    environment:
+      # The ollama Python client reads this instead of localhost:11434.
+      OLLAMA_HOST: http://host.docker.internal:11434
+    extra_hosts:
+      # Docker Desktop knows host.docker.internal already; this makes it work on Linux too (CI).
+      - "host.docker.internal:host-gateway"
+
+  gateway:
+    build: ./gateway
+    image: rag-mini/gateway:dev
+    ports:
+      - "8080:8080"
+    environment:
+      # "rag-api" is the service name above: Docker's DNS resolves it to that container.
+      RagApi__BaseUrl: http://rag-api:8000
+    depends_on:
+      - rag-api
+
+  web:
+    build: ./web
+    image: rag-mini/web:dev
+    ports:
+      - "3000:80"   # open http://localhost:3000
+    depends_on:
+      - gateway   # nginx needs the "gateway" name to exist when it starts

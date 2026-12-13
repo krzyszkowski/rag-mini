@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 250" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" role="img" aria-label="Trace of one 66-second request. Attempt 1 was refused after 7 milliseconds, attempt 2 waited 60 seconds for a connection, attempt 3 was answered in 2.7 seconds. New pods were ready after about 8 seconds.">
+  <rect width="900" height="250" rx="8" fill="#eaf0f4"/>
+  <!-- 10.6 px per second, time 0 is at x = 170 -->
+  <g fill="#14283c" font-weight="600">
+    <text x="24" y="46">Whole request</text>
+    <text x="24" y="88">Attempt 1</text>
+    <text x="24" y="130">Attempt 2</text>
+    <text x="24" y="172">Attempt 3</text>
+    <text x="24" y="214">New pods ready</text>
+  </g>
+  <rect x="170" y="24" width="700" height="32" rx="3" fill="#1b4f78"/>
+  <rect x="170" y="66" width="4" height="32" rx="2" fill="#c23b22"/>
+  <rect x="180" y="108" width="636" height="32" rx="3" fill="#c23b22"/>
+  <rect x="841" y="150" width="29" height="32" rx="3" fill="#24764f"/>
+  <rect x="255" y="192" width="3" height="32" fill="#24764f"/>
+  <text x="182" y="46" fill="#fff">66 s</text>
+  <text x="182" y="88" fill="#14283c">refused after 7 ms</text>
+  <text x="192" y="130" fill="#fff">waiting for a connection, 60 s</text>
+  <text x="833" y="172" fill="#14283c" text-anchor="end">answered in 2.7 s</text>
+  <text x="266" y="214" fill="#14283c">after about 8 s</text>
+</svg>

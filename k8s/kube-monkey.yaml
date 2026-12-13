@@ -1,0 +1,113 @@
+# kube-monkey: deletes random pods to prove the app survives it (like Netflix's Chaos Monkey).
+# It only touches Deployments with the kube-monkey/enabled label (rag-api and gateway).
+# Watch it:  kubectl logs -n rag-mini deployment/kube-monkey -f
+# Stop it:   kubectl delete -f k8s/kube-monkey.yaml
+
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kube-monkey
+  namespace: rag-mini
+data:
+  config.toml: |
+    [kubemonkey]
+    dry_run = true    # only log what it would kill; set to false for real chaos
+    whitelisted_namespaces = ["rag-mini"]
+    time_zone = "Europe/Warsaw"
+
+    # Demo mode: normally it kills at a random time on weekdays, 10:00-16:00.
+    # Here it loops: wait 60 s, then kill one pod of each app within the next 60 s.
+    [debug]
+    enabled = true
+    schedule_delay = 60
+    force_should_kill = true
+    schedule_immediate_kill = true
+---
+# Who it is (like a managed identity in Azure).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: kube-monkey
+  namespace: rag-mini
+---
+# What it may do in the whole cluster: only read. It searches every namespace for the label.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: kube-monkey-read
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets", "daemonsets"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: kube-monkey-read
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: kube-monkey-read
+subjects:
+  - kind: ServiceAccount
+    name: kube-monkey
+    namespace: rag-mini
+---
+# What it may do in rag-mini only: delete pods.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: kube-monkey-kill
+  namespace: rag-mini
+rules:
+  - apiGroups: [""]   # "" = the core API, where pods live
+    resources: ["pods"]
+    verbs: ["get", "list", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: kube-monkey-kill
+  namespace: rag-mini
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: kube-monkey-kill
+subjects:
+  - kind: ServiceAccount
+    name: kube-monkey
+    namespace: rag-mini
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: kube-monkey
+  namespace: rag-mini
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: kube-monkey
+  template:
+    metadata:
+      labels:
+        app: kube-monkey
+    spec:
+      serviceAccountName: kube-monkey
+      containers:
+        - name: kube-monkey
+          image: ayushsobti/kube-monkey:v0.7.1
+          args: ["-v=5", "-logtostderr=true"]
+          volumeMounts:
+            - name: config
+              mountPath: /etc/kube-monkey
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+      volumes:
+        - name: config
+          configMap:
+            name: kube-monkey

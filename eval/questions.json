@@ -1,0 +1,12 @@
+[
+  {"question": "How many requests per minute can a public API client make?", "source": "api-rate-limiting.md", "heading": "Limits"},
+  {"question": "What happens to the API if Redis goes down?", "source": "api-rate-limiting.md", "heading": "How it works"},
+  {"question": "How can a customer get a higher rate limit?", "source": "api-rate-limiting.md", "heading": "Raising a limit"},
+  {"question": "When should I roll back a release?", "source": "deployment-rollback.md", "heading": "When to roll back"},
+  {"question": "What are the steps to roll back a deployment?", "source": "deployment-rollback.md", "heading": "How to roll back"},
+  {"question": "Can I roll back if the release changed the database schema?", "source": "deployment-rollback.md", "heading": "Database migrations"},
+  {"question": "How do I find slow Redis commands?", "source": "redis-timeouts.md", "heading": "Slow commands"},
+  {"question": "How do I fix Redis timeouts caused by thread pool starvation in .NET?", "source": "redis-timeouts.md", "heading": "Fixes"},
+  {"question": "What is the capital of France?", "source": null, "heading": null},
+  {"question": "How do I bake sourdough bread?", "source": null, "heading": null}
+]

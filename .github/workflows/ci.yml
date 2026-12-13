@@ -1,0 +1,119 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # "Run workflow" button in the Actions tab
+
+# A new push cancels the run still going for the same branch.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least privilege for GITHUB_TOKEN: read the code, nothing else.
+permissions:
+  contents: read
+
+env:
+  # Don't upload a .dockerbuild artifact per image: not needed here.
+  DOCKER_BUILD_RECORD_UPLOAD: false
+
+jobs:
+  python-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+      - run: pytest
+
+  gateway-tests:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: gateway
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet test Gateway.slnx
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  eval-and-images:
+    needs: [python-tests, gateway-tests, web] # runs only if all three passed
+    runs-on: ubuntu-latest
+
+    # Ollama runs next to the job as a container, reachable at localhost:11434.
+    services:
+      ollama:
+        image: ollama/ollama
+        ports:
+          - 11434:11434
+
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - run: pip install -r requirements.txt
+
+      - name: Pull the embedding model
+        run: |
+          for i in $(seq 1 30); do curl -sf http://localhost:11434/api/version && break; sleep 2; done
+          curl -sf http://localhost:11434/api/pull -d '{"model": "nomic-embed-text", "stream": false}'
+
+      - name: Build the index
+        run: python -m rag.ingest
+
+      - name: Retrieval quality gate
+        run: python -m rag.evaluate --min 0.9
+
+      # Images are built to prove they build; nothing is pushed.
+      - uses: docker/setup-buildx-action@v4
+
+      - name: Build rag-api image
+        uses: docker/build-push-action@v7
+        with:
+          context: . # includes index/chroma built above
+          push: false
+          cache-from: type=gha,scope=rag-api
+          cache-to: type=gha,mode=max,scope=rag-api
+
+      - name: Build gateway image
+        uses: docker/build-push-action@v7
+        with:
+          context: gateway
+          push: false
+          cache-from: type=gha,scope=gateway
+          cache-to: type=gha,mode=max,scope=gateway
+
+      - name: Build web image
+        uses: docker/build-push-action@v7
+        with:
+          context: web
+          push: false
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web

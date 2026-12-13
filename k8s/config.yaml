@@ -1,0 +1,15 @@
+# Settings that differ per environment live here, not in the images.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: rag-mini-config
+  namespace: rag-mini
+data:
+  # Ollama runs on Windows; Docker Desktop resolves this name to the host.
+  OLLAMA_HOST: http://host.docker.internal:11434
+  # "rag-api" is the Service name in rag-api.yaml (cluster DNS, like compose).
+  RagApi__BaseUrl: http://rag-api:8000
+  # Where the gateway and rag-api send their traces (jaeger.yaml).
+  OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4317
+  # Send finished spans every 0.5 s instead of 5 s, so a killed pod loses less.
+  OTEL_BSP_SCHEDULE_DELAY: "500"

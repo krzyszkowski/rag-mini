@@ -1,0 +1,5 @@
+# A namespace groups everything for this app (like a resource group in Azure).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: rag-mini
